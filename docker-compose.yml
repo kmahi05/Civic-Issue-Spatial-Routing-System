@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: civic_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: civic_admin
+      POSTGRES_PASSWORD: civic_password123
+      POSTGRES_DB: civic_routing_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U civic_admin -d civic_routing_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgis_data:
+    driver: local
