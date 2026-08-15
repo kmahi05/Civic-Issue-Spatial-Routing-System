@@ -1,4 +1,28 @@
 from app.schemas.health import HealthResponse
 from app.schemas.triage import TriageRequest, TriageResult
+from app.schemas.spatial import (
+    Coordinate,
+    WorkerCandidate,
+    SpatialQueryRequest,
+    SpatialQueryResponse,
+)
+from app.schemas.optimizer import (
+    OptimizationWeights,
+    RankedWorkerCandidate,
+    OptimizationRequest,
+    OptimizationResult,
+)
 
-__all__ = ["HealthResponse", "TriageRequest", "TriageResult"]
+__all__ = [
+    "HealthResponse",
+    "TriageRequest",
+    "TriageResult",
+    "Coordinate",
+    "WorkerCandidate",
+    "SpatialQueryRequest",
+    "SpatialQueryResponse",
+    "OptimizationWeights",
+    "RankedWorkerCandidate",
+    "OptimizationRequest",
+    "OptimizationResult",
+]
