@@ -12,6 +12,7 @@ from app.schemas.optimizer import (
     OptimizationRequest,
     OptimizationResult,
 )
+from app.schemas.assignment import AssignmentResult, ManualAssignRequest
 
 __all__ = [
     "HealthResponse",
@@ -25,4 +26,6 @@ __all__ = [
     "RankedWorkerCandidate",
     "OptimizationRequest",
     "OptimizationResult",
+    "AssignmentResult",
+    "ManualAssignRequest",
 ]
