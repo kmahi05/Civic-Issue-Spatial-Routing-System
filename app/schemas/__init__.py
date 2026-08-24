@@ -13,6 +13,12 @@ from app.schemas.optimizer import (
     OptimizationResult,
 )
 from app.schemas.assignment import AssignmentResult, ManualAssignRequest
+from app.schemas.issue import (
+    IssueCreateRequest,
+    IssueResponse,
+    IssueListResponse,
+    AssignedWorkerSummary,
+)
 
 __all__ = [
     "HealthResponse",
@@ -28,4 +34,8 @@ __all__ = [
     "OptimizationResult",
     "AssignmentResult",
     "ManualAssignRequest",
+    "IssueCreateRequest",
+    "IssueResponse",
+    "IssueListResponse",
+    "AssignedWorkerSummary",
 ]
