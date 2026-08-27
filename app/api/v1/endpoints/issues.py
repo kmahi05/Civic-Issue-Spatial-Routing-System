@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.models.enums import IssueStatus, IssueSeverity
 from app.schemas.issue import IssueCreateRequest, IssueResponse, IssueListResponse
+from app.schemas.analytics import IssueResolveRequest, IssueResolveResponse
 from app.services.issue import issue_service
 
 router = APIRouter()
@@ -29,6 +30,35 @@ async def report_issue(
         session=db,
         data=payload,
     )
+
+
+@router.post(
+    "/{issue_id}/resolve",
+    response_model=IssueResolveResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Resolve Incident & Release Field Worker",
+    description=(
+        "Marks an incident ticket as RESOLVED, records resolution duration, and automatically releases "
+        "the assigned technician back to AVAILABLE status."
+    ),
+)
+async def resolve_issue(
+    payload: IssueResolveRequest,
+    issue_id: int = Path(..., description="ID of the civic issue to resolve"),
+    db: AsyncSession = Depends(get_db),
+) -> IssueResolveResponse:
+    result = await issue_service.resolve_issue(
+        session=db,
+        issue_id=issue_id,
+        resolution_notes=payload.resolution_notes,
+        free_worker=payload.free_worker,
+    )
+    if not result.success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=result.message,
+        )
+    return result
 
 
 @router.get(

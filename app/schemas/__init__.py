@@ -19,6 +19,19 @@ from app.schemas.issue import (
     IssueListResponse,
     AssignedWorkerSummary,
 )
+from app.schemas.worker import (
+    WorkerCreateRequest,
+    WorkerLocationUpdate,
+    WorkerStatusUpdate,
+    WorkerResponse,
+    WorkerListResponse,
+)
+from app.schemas.analytics import (
+    IssueResolveRequest,
+    IssueResolveResponse,
+    DepartmentMetric,
+    AnalyticsOverviewResponse,
+)
 
 __all__ = [
     "HealthResponse",
@@ -38,4 +51,13 @@ __all__ = [
     "IssueResponse",
     "IssueListResponse",
     "AssignedWorkerSummary",
+    "WorkerCreateRequest",
+    "WorkerLocationUpdate",
+    "WorkerStatusUpdate",
+    "WorkerResponse",
+    "WorkerListResponse",
+    "IssueResolveRequest",
+    "IssueResolveResponse",
+    "DepartmentMetric",
+    "AnalyticsOverviewResponse",
 ]

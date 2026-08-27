@@ -267,6 +267,81 @@ class IssueService:
             issues=formatted_issues,
         )
 
+    async def resolve_issue(
+        self,
+        session: AsyncSession,
+        issue_id: int,
+        resolution_notes: Optional[str] = None,
+        free_worker: bool = True,
+    ):
+        """Mark an issue as resolved, log duration, and optionally release the assigned worker."""
+        from app.schemas.analytics import IssueResolveResponse
+
+        now = datetime.now(timezone.utc)
+
+        # Lock issue row
+        stmt = (
+            select(Issue)
+            .where(Issue.id == issue_id)
+            .options(selectinload(Issue.assigned_worker))
+            .with_for_update()
+        )
+        res = await session.execute(stmt)
+        issue = res.scalar_one_or_none()
+
+        if not issue:
+            return IssueResolveResponse(
+                success=False,
+                issue_id=issue_id,
+                ticket_number="N/A",
+                status=IssueStatus.REPORTED,
+                resolved_at=now,
+                resolution_duration_minutes=0.0,
+                message=f"Issue with ID {issue_id} not found.",
+            )
+
+        issue.status = IssueStatus.RESOLVED
+        issue.resolved_at = now
+
+        duration_min = round(
+            max(0.0, (now - issue.created_at).total_seconds() / 60.0), 2
+        )
+
+        released_worker_name = None
+        released_worker_status = None
+        released_worker_id = None
+
+        if free_worker and issue.assigned_worker_id:
+            w_stmt = select(Worker).where(Worker.id == issue.assigned_worker_id).with_for_update()
+            w_res = await session.execute(w_stmt)
+            worker = w_res.scalar_one_or_none()
+            if worker:
+                worker.status = WorkerStatus.AVAILABLE
+                released_worker_name = worker.name
+                released_worker_status = worker.status
+                released_worker_id = worker.id
+
+        await session.commit()
+
+        msg = (
+            f"Ticket {issue.ticket_number} marked RESOLVED in {duration_min:.1f} minutes. "
+            + (f"Worker '{released_worker_name}' released back to AVAILABLE." if released_worker_name else "")
+        )
+
+        return IssueResolveResponse(
+            success=True,
+            issue_id=issue.id,
+            ticket_number=issue.ticket_number,
+            status=issue.status,
+            resolved_at=now,
+            resolution_duration_minutes=duration_min,
+            worker_id=released_worker_id,
+            worker_name=released_worker_name,
+            worker_status=released_worker_status,
+            resolution_notes=resolution_notes,
+            message=msg,
+        )
+
 
 # Singleton issue service
 issue_service = IssueService()
