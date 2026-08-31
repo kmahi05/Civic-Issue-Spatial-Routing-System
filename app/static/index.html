@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civic Issue Spatial Routing & AI Triage System</title>
+  <meta name="description" content="Intelligent civic issue reporting, LLM triage, and PostGIS automated spatial routing platform.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="navbar">
+      <div class="logo-group">
+        <div class="logo-icon">🌐</div>
+        <div class="logo-text">
+          <h1>CivicFlow AI</h1>
+          <p>Spatial Routing & Triage System</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="tab-report">
+          <span>📝</span> Citizen Report
+        </button>
+        <button class="nav-btn" data-tab="tab-track">
+          <span>🔍</span> Track Ticket
+        </button>
+        <button class="nav-btn" data-tab="tab-ops">
+          <span>🗺️</span> Ops Command Map
+        </button>
+        <button class="nav-btn" data-tab="tab-analytics">
+          <span>📊</span> Analytics & KPIs
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+
+    <!-- Tab 1: Citizen Reporting -->
+    <section id="tab-report" class="tab-content active">
+      <div class="layout-split">
+        
+        <!-- Left: Form -->
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><span>📢</span> Report a Municipal Problem</h2>
+            <span class="badge badge-dept">AI Triage Enabled</span>
+          </div>
+
+          <form id="citizen-report-form">
+            <div class="form-group">
+              <label class="form-label" for="report-desc">Describe the Issue (Natural Language) *</label>
+              <textarea 
+                id="report-desc" 
+                class="form-textarea" 
+                placeholder="e.g. Deep 3-foot sinkhole in the middle of 5th Ave and 42nd St blocking all traffic and blowing car tires..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="report-title">Title (Optional)</label>
+              <input type="text" id="report-title" class="form-input" placeholder="e.g. Dangerous Sinkhole on 5th Ave">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="report-address">Street Address / Landmark</label>
+              <input type="text" id="report-address" class="form-input" placeholder="e.g. 5th Ave & 42nd St, New York, NY">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">GPS Incident Coordinates *</label>
+              <div class="coords-row">
+                <input type="number" step="any" id="report-lat" class="form-input" placeholder="Latitude" required>
+                <input type="number" step="any" id="report-lon" class="form-input" placeholder="Longitude" required>
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setLocationPreset(40.7527, -73.9818, 'Midtown Manhattan')">📍 Midtown</button>
+                <button type="button" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setLocationPreset(40.7180, -73.9920, 'Lower East Side')">📍 Lower East</button>
+                <button type="button" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setLocationPreset(40.7788, -73.9535, 'Upper East Side')">📍 Upper East</button>
+                <button type="button" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 8px;" onclick="setLocationPreset(40.7195, -74.0010, 'SoHo / Canal St')">📍 Canal St</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="report-contact">Your Contact Email / Phone (Optional)</label>
+              <input type="text" id="report-contact" class="form-input" placeholder="e.g. citizen@example.com">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+              <button type="button" id="btn-preview-triage" class="btn-secondary" style="font-size: 0.95rem; font-weight: 700;">
+                ⚡ Preview AI Triage
+              </button>
+              <button type="submit" id="btn-submit-report" class="btn-primary">
+                🚀 Submit & Auto-Dispatch
+              </button>
+            </div>
+          </form>
+
+          <!-- Triage Preview Slot -->
+          <div id="triage-preview-box"></div>
+        </div>
+
+        <!-- Right: Map & Results -->
+        <div>
+          <div class="glass-panel" style="margin-bottom: 1.5rem;">
+            <div class="panel-header">
+              <h2 class="panel-title"><span>📍</span> Pin-Drop Incident Location</h2>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">Click map to position marker</span>
+            </div>
+            <div class="map-container">
+              <div id="citizen-map"></div>
+              <div class="map-instructions">💡 Drag pin or click anywhere to set location</div>
+            </div>
+          </div>
+
+          <!-- Submission Result Box -->
+          <div id="report-result" style="display: none;"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Tab 2: Track Ticket -->
+    <section id="tab-track" class="tab-content">
+      <div style="max-width: 780px; margin: 0 auto;">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><span>🔍</span> Public Ticket Tracking</h2>
+            <span class="badge badge-dept">Real-Time</span>
+          </div>
+          <form id="tracking-form" style="display: flex; gap: 1rem;">
+            <input 
+              type="text" 
+              id="track-input" 
+              class="form-input" 
+              placeholder="Enter Ticket # (e.g. CIVIC-2026-1001) or Numeric ID" 
+              required
+            >
+            <button type="submit" class="btn-primary" style="width: auto; padding: 0 2rem;">
+              Track Status
+            </button>
+          </form>
+        </div>
+
+        <div id="ticket-details-box"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Municipal Ops Command Center -->
+    <section id="tab-ops" class="tab-content">
+      
+      <!-- Operational KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(255, 153, 0, 0.15); color: #ff9900;">🚨</div>
+          <div class="kpi-info">
+            <h3>Active Incidents</h3>
+            <div class="kpi-value" id="kpi-open-issues">0</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(255, 51, 102, 0.15); color: #ff3366;">⚡</div>
+          <div class="kpi-info">
+            <h3>Critical Emergencies</h3>
+            <div class="kpi-value" id="kpi-critical-issues" style="color: #ff3366;">0</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(0, 210, 255, 0.15); color: #00d2ff;">👷</div>
+          <div class="kpi-info">
+            <h3>Available Units</h3>
+            <div class="kpi-value" id="kpi-avail-workers">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(0, 230, 118, 0.15); color: #00e676;">⏱️</div>
+          <div class="kpi-info">
+            <h3>Mean Resolution</h3>
+            <div class="kpi-value" id="kpi-mttr">0m</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Operations Map -->
+      <div class="glass-panel" style="margin-bottom: 2rem;">
+        <div class="panel-header">
+          <h2 class="panel-title"><span>🗺️</span> Real-Time Incident & Field Fleet Map</h2>
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <div style="display: flex; gap: 12px; font-size: 0.75rem; color: var(--text-secondary);">
+              <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px; height:10px; border-radius:50%; background:#ff3366; display:inline-block;"></span> Critical</span>
+              <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px; height:10px; border-radius:50%; background:#ff9900; display:inline-block;"></span> High</span>
+              <span style="display: flex; align-items: center; gap: 4px;"><span style="width:10px; height:10px; border-radius:50%; background:#3a7bd5; display:inline-block;"></span> Worker Pin</span>
+            </div>
+            <button id="btn-refresh-ops" class="btn-secondary" style="font-size: 0.8rem;">🔄 Refresh Map</button>
+          </div>
+        </div>
+        <div class="map-container" style="height: 520px;">
+          <div id="map"></div>
+        </div>
+      </div>
+
+      <!-- Incident Queue Table -->
+      <div class="glass-panel" style="margin-bottom: 2rem;">
+        <div class="panel-header">
+          <h2 class="panel-title"><span>📋</span> Incident Dispatch Queue</h2>
+        </div>
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Title</th>
+                <th>Department</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Assigned Unit</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading incidents...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Worker Fleet Table -->
+      <div class="glass-panel">
+        <div class="panel-header">
+          <h2 class="panel-title"><span>👷</span> Field Personnel Fleet Control</h2>
+        </div>
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Personnel Name</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>GPS Location</th>
+                <th>Contact</th>
+              </tr>
+            </thead>
+            <tbody id="workers-tbody">
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading personnel...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Tab 4: Analytics -->
+    <section id="tab-analytics" class="tab-content">
+      <div class="glass-panel" style="margin-bottom: 2rem;">
+        <div class="panel-header">
+          <h2 class="panel-title"><span>📊</span> Departmental Performance Metrics</h2>
+        </div>
+        <div id="dept-analytics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- App JS -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -9,7 +9,7 @@ from app.db.session import get_db
 async def test_root_endpoint():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        response = await client.get("/")
+        response = await client.get("/", headers={"Accept": "application/json"})
         assert response.status_code == 200
         data = response.json()
         assert data["name"] == settings.PROJECT_NAME
